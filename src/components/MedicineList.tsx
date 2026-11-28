@@ -2,6 +2,8 @@
 // useState：データを入れておく「魔法の箱」を作る道具
 // useEffect：画面が開いた時や、入力が変わった時に「自動で通信する」道具
 import { useState, useEffect } from "react";
+// Link：押すと、ページを読み直さずに別の URL（画面）へ移る「押せる文字」
+import { Link } from "react-router";
 
 // インターネットから届く「お薬データ」の形をあらかじめ決めておく設計図
 // 「idは数字、nameは文字、categoryは分類、symptomsは症状のリストが入るよ！」と教えています
@@ -174,7 +176,8 @@ export default function MedicineList() {
       <ul>
         {medicines.map((medicine: Medicine) => (
           <li key={medicine.id}>
-            {medicine.name} &nbsp;
+            {/* 薬の名前を押すと、その薬の詳細ページ（/medicines/背番号）へ移る */}
+            <Link to={`/medicines/${medicine.id}`}>{medicine.name}</Link> &nbsp;
             {medicine.category && <span>({medicine.category})&nbsp;</span>}
             {medicine.symptoms.join("、")}
           </li>
