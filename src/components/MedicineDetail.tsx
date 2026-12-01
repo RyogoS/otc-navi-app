@@ -4,11 +4,38 @@ import { useState, useEffect } from "react";
 // Link：押すと別の画面へ移る「押せる文字」（ここでは一覧に戻るために使う）
 import { useParams, Link } from "react-router";
 
-// API から届く薬1件の形（4-2 では名前だけ使う。成分などは 4-5 で足す）
+// 成分1つ分（中間テーブル medicine_ingredients の1行 → その行が指す成分）
+type MedicineIngredient = {
+  amount: string | null; // 1回分の量（まだ入っていない薬が多いので null のこともある）
+  ingredients: {
+    name: string;               // 成分名（例："アスピリン"）
+    role: string | null;        // 役割（例："解熱・鎮痛・抗炎症"）
+    description: string | null; // ひとこと説明
+  } | null; // 成分の表が読めないとき（RLS など）は null になる
+};
+
+// API から届く薬1件の形
+// 薬によってはまだ入っていない項目があるので、名前と症状以外は null もありにしておく
 type MedicineDetailData = {
   id: number;
   name: string;
+  category: string | null;
+  symptoms: string[];
+  precautions: string | null;         // 使用上の注意
+  contraindications: string | null;   // 使ってはいけない人
+  dosage_instructions: string | null; // 用法・用量
+  pregnancy_safe: boolean | null;     // 妊娠中に使えるか
+  min_age: number | null;             // 何歳から使えるか
+  risk_class: string | null;          // リスク区分（例："指定第2類"）
+  medicine_ingredients: MedicineIngredient[];
 };
+
+// 妊娠中に使えるかを、true / false / null から日本語にする
+function pregnancyText(value: boolean | null): string {
+  if (value === true) return "使用できる（使う前に医師・薬剤師に相談）";
+  if (value === false) return "使用を避ける（医師・薬剤師に相談）";
+  return "情報なし";
+}
 
 // 薬1つの詳細を出す画面
 export default function MedicineDetail() {
@@ -63,8 +90,41 @@ export default function MedicineDetail() {
       {/* まだ届いていない（エラーでもない）あいだ */}
       {!medicine && !errorBox && <p>読み込み中...</p>}
 
-      {/* 届いたら薬の名前を出す */}
-      {medicine && <h2>{medicine.name}</h2>}
+      {/* 届いたら詳細を出す */}
+      {medicine && (
+        <>
+          <h2>{medicine.name}</h2>
+
+          {/* 基本の情報：入っていない項目は「情報なし」と出す（空欄にすると、読み忘れか「ない」のか分からないため） */}
+          <table>
+            <tbody>
+              <tr><th>分類</th><td>{medicine.category ?? "情報なし"}</td></tr>
+              <tr><th>リスク区分</th><td>{medicine.risk_class ?? "情報なし"}</td></tr>
+              <tr><th>効く症状</th><td>{medicine.symptoms.join("、")}</td></tr>
+              <tr><th>用法・用量</th><td>{medicine.dosage_instructions ?? "情報なし"}</td></tr>
+              <tr><th>使える年齢</th><td>{medicine.min_age !== null ? `${medicine.min_age}歳以上` : "情報なし"}</td></tr>
+              <tr><th>妊娠中</th><td>{pregnancyText(medicine.pregnancy_safe)}</td></tr>
+              <tr><th>使用上の注意</th><td>{medicine.precautions ?? "情報なし"}</td></tr>
+              <tr><th>使ってはいけない人</th><td>{medicine.contraindications ?? "情報なし"}</td></tr>
+            </tbody>
+          </table>
+
+          <h3>成分</h3>
+          {/* 成分が1つもないときは、空のリストではなく文で知らせる */}
+          {medicine.medicine_ingredients.length === 0 && <p>成分の情報はまだありません</p>}
+          <ul>
+            {medicine.medicine_ingredients.map((item, index) => (
+              <li key={index}>
+                {/* ?. は「左が null なら、そこで止めて null にする」。成分の表が読めないときに画面が壊れないようにする */}
+                <strong>{item.ingredients?.name ?? "（成分名なし）"}</strong>
+                {item.amount && <span>　{item.amount}</span>}
+                {item.ingredients?.role && <span>　［{item.ingredients.role}］</span>}
+                {item.ingredients?.description && <div>{item.ingredients.description}</div>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }
