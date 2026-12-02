@@ -30,13 +30,6 @@ type MedicineDetailData = {
   medicine_ingredients: MedicineIngredient[];
 };
 
-// 妊娠中に使えるかを、true / false / null から日本語にする
-function pregnancyText(value: boolean | null): string {
-  if (value === true) return "使用できる（使う前に医師・薬剤師に相談）";
-  if (value === false) return "使用を避ける（医師・薬剤師に相談）";
-  return "情報なし";
-}
-
 // 薬1つの詳細を出す画面
 export default function MedicineDetail() {
   // URL の背番号を読み取る（文字の "1" で届く）
@@ -103,7 +96,8 @@ export default function MedicineDetail() {
               <tr><th>効く症状</th><td>{medicine.symptoms.join("、")}</td></tr>
               <tr><th>用法・用量</th><td>{medicine.dosage_instructions ?? "情報なし"}</td></tr>
               <tr><th>使える年齢</th><td>{medicine.min_age !== null ? `${medicine.min_age}歳以上` : "情報なし"}</td></tr>
-              <tr><th>妊娠中</th><td>{pregnancyText(medicine.pregnancy_safe)}</td></tr>
+              {/* 文言を添付文書で確かめるまでは、true / false が入っていても「情報なし」と出す */}
+              <tr><th>妊娠中</th><td>情報なし</td></tr>
               <tr><th>使用上の注意</th><td>{medicine.precautions ?? "情報なし"}</td></tr>
               <tr><th>使ってはいけない人</th><td>{medicine.contraindications ?? "情報なし"}</td></tr>
             </tbody>
