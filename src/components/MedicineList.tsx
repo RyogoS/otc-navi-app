@@ -3,7 +3,8 @@
 // useEffect：画面が開いた時や、入力が変わった時に「自動で通信する」道具
 import { useState, useEffect } from "react";
 // Link：押すと、ページを読み直さずに別の URL（画面）へ移る「押せる文字」
-import { Link } from "react-router";
+// useSearchParams：URL の「?」から後ろ（例：?symptom=頭痛）を読み書きする道具
+import { Link, useSearchParams } from "react-router";
 
 // インターネットから届く「お薬データ」の形をあらかじめ決めておく設計図
 // 「idは数字、nameは文字、categoryは分類、symptomsは症状のリストが入るよ！」と教えています
@@ -34,16 +35,34 @@ const categoryList: SymptomCategory[] = [
 ];
 
 export default function MedicineList() {
+  // ── 0. URL のおまけ情報（?symptom=頭痛 など）を読み書きする ──
+  // searchParams は「? から後ろ」をまとめた入れ物。get("symptom") で symptom= の値が取れる
+  // 書いていないときは null になるので、?? で "" （文字なし）にしておく
+  // setSearchParams は「? から後ろ」を書きかえる道具
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlSymptom = searchParams.get("symptom") ?? "";
+  const urlCategory = searchParams.get("category") ?? "";
+
+  // URL を書きかえる係（カテゴリボタン・症状ボタン・自由入力・クリアで使う）
+  // 空のものは書かない（?category=&symptom= のような空っぽの項目を URL に残さない）
+  // replace: true は「戻る」の記録を増やさず、今の URL を上書きする
+  const writeUrl = (category: string, symptomText: string) => {
+    const params: Record<string, string> = {};
+    if (category) params.category = category;
+    if (symptomText.trim()) params.symptom = symptomText.trim();
+    setSearchParams(params, { replace: true });
+  };
+
   // ── 1. データをしまっておく3つの魔法の箱（state） ──
 
   // お薬の一覧データを入れる箱（最初は空っぽ [] からスタート）
   const [medicines, setMedicines] = useState<Medicine[]>([]);
 
-  // 検索欄に入力された文字（症状）を入れる箱（最初は文字なし "" からスタート）
-  const [symptom, setSymptom] = useState<string>("");
+  // 検索欄に入力された文字（症状）を入れる箱（最初は URL の症状からスタート）
+  const [symptom, setSymptom] = useState<string>(urlSymptom);
 
-  // 選択されたカテゴリを入れる箱
-  const [selectedCategory, setSelectedCategory] = useState<string>("");
+  // 選択されたカテゴリを入れる箱（最初は URL のカテゴリからスタート）
+  const [selectedCategory, setSelectedCategory] = useState<string>(urlCategory);
 
   // 通信トラブルが起きた時のエラーメッセージを入れる箱
   const [errorBox, setError] = useState<string>("");
@@ -52,12 +71,16 @@ export default function MedicineList() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // 打ち終わったあとの言葉で fetch する
-  const [debouncedSymptom, setDebouncedSymptom] = useState<string>("");
+  // （最初は URL の症状からスタート。URL に何もなければ "" で、今まで通り全件）
+  const [debouncedSymptom, setDebouncedSymptom] = useState<string>(urlSymptom);
 
   // ── 2. 文字入力欄の監視係 ──
   // ユーザーが検索欄に文字を入力するたびに呼び出されて、文字の箱（symptom）を新しく書き換えます
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSymptom(e.target.value); // 入力された最新の文字を保存！
+    // URL にもすぐ書く（カテゴリはそのまま残す）。上書き（replace）なので、1文字ごとに「戻る」の記録は増えない
+    // 薬を探しに行く（fetch）のは、今まで通り打ち終わって1秒後
+    writeUrl(selectedCategory, e.target.value);
   };
 
   // 選択症状を解除するクリアボタン
@@ -65,6 +88,8 @@ export default function MedicineList() {
     setDebouncedSymptom("");
     setSymptom("");
     setSelectedCategory("");
+    // URL も空にする（アドレスバーが「/」に戻る）
+    writeUrl("", "");
   }
 
   // 選択されたカテゴリのデータを探す
@@ -128,6 +153,8 @@ export default function MedicineList() {
         <button key={oneCategory.category} onClick={() => {
           clearSelection();
           setSelectedCategory(oneCategory.category);
+          // URL にも書く（?category=解熱鎮痛薬）。症状はまだ選んでいないので、カテゴリだけ
+          writeUrl(oneCategory.category, "");
         }}
           style={{ backgroundColor: selectedCategory === oneCategory.category ? "lightblue" : undefined }}>
           {oneCategory.category}
@@ -140,6 +167,8 @@ export default function MedicineList() {
           <button key={option} onClick={() => {
             setSymptom(option);
             setDebouncedSymptom(option);
+            // URL にも書く（?category=解熱鎮痛薬&symptom=頭痛）
+            writeUrl(selectedCategory, option);
           }}
             style={{ backgroundColor: symptom === option ? "lightblue" : undefined }}>
             {option}
@@ -177,7 +206,10 @@ export default function MedicineList() {
         {medicines.map((medicine: Medicine) => (
           <li key={medicine.id}>
             {/* 薬の名前を押すと、その薬の詳細ページ（/medicines/背番号）へ移る */}
-            <Link to={`/medicines/${medicine.id}`}>{medicine.name}</Link> &nbsp;
+            {/* state は URL に出ない「見えないメモ」。今の ? から後ろ（symptom=頭痛 など）を持たせて、戻るときに使ってもらう */}
+            <Link to={`/medicines/${medicine.id}`} state={{ listSearch: searchParams.toString() }}>
+              {medicine.name}
+            </Link> &nbsp;
             {medicine.category && <span>({medicine.category})&nbsp;</span>}
             {medicine.symptoms.join("、")}
           </li>

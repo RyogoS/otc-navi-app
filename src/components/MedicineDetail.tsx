@@ -2,7 +2,8 @@
 import { useState, useEffect } from "react";
 // useParams：URL の「:id」の部分（/medicines/1 なら "1"）を読み取る道具
 // Link：押すと別の画面へ移る「押せる文字」（ここでは一覧に戻るために使う）
-import { useParams, Link } from "react-router";
+// useLocation：今いる場所の情報。一覧から渡された「見えないメモ」（state）もここに入っている
+import { useParams, Link, useLocation } from "react-router";
 
 // 成分1つ分（中間テーブル medicine_ingredients の1行 → その行が指す成分）
 type MedicineIngredient = {
@@ -34,6 +35,13 @@ type MedicineDetailData = {
 export default function MedicineDetail() {
   // URL の背番号を読み取る（文字の "1" で届く）
   const { id } = useParams();
+
+  // 一覧から持ってきたメモ（例："symptom=頭痛"）を読む
+  // 詳細の URL を直接開いたときはメモがない（state が null）ので、"" にしておく
+  const location = useLocation();
+  const listSearch: string = location.state?.listSearch ?? "";
+  // メモがあれば「/?symptom=頭痛」に、なければ「/」に戻る
+  const backTo = listSearch ? `/?${listSearch}` : "/";
 
   // 届いた薬1件を入れる箱（最初はまだ何もないので null）
   const [medicine, setMedicine] = useState<MedicineDetailData | null>(null);
@@ -75,7 +83,7 @@ export default function MedicineDetail() {
   return (
     <div>
       {/* どの状態でも一覧に戻れるようにする（薬が見つからなかったときの戻り道にもなる） */}
-      <Link to="/">← 一覧に戻る</Link>
+      <Link to={backTo}>← 一覧に戻る</Link>
 
       {/* エラーのときはメッセージだけ出す */}
       {errorBox && <p>{errorBox}</p>}
