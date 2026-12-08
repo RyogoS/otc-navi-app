@@ -1,6 +1,6 @@
 # API仕様書
 
-最終更新: 2026-10-16
+最終更新: 2026-12-08
 
 ## 1. 共通のルール
 
@@ -18,7 +18,7 @@
 |---|---|---|---|
 | GET | `/medicines` | 薬の一覧を取得（症状で絞り込み可） | ✅ |
 | GET | `/` | サーバーが動いているかの確認（ひな形。`Hello World!` を返す） | ✅ |
-| GET | `/medicines/:id` | 薬を1件取得（詳細） | 📝 |
+| GET | `/medicines/:id` | 薬を1件取得（詳細と成分） | ✅ |
 | POST | `/medicines` | 薬を登録 | 📝 |
 | PATCH | `/medicines/:id` | 薬を編集 | 📝 |
 | DELETE | `/medicines/:id` | 薬を削除 | 📝 |
@@ -45,19 +45,15 @@ GET http://localhost:3000/medicines?symptom=頭痛
 
 **成功（200 OK）:** 薬の配列。該当がなければ空の配列 `[]`（エラーではない）
 
+一覧に必要な **4項目だけ**を返す。用法用量や注意などは、詳細（`GET /medicines/:id`）で返す。
+
 ```json
 [
   {
     "id": 1,
-    "created_at": "2026-09-23T14:05:35.776598+00:00",
     "name": "バファリンA",
     "category": "解熱鎮痛薬",
-    "symptoms": ["頭痛", "発熱", "生理痛"],
-    "precautions": "空腹時の服用は避けてください",
-    "contraindications": "胃潰瘍のある方は使用しないでください",
-    "dosage_instructions": "1回1〜2錠、1日3回まで、4時間以上あけて服用",
-    "pregnancy_safe": false,
-    "min_age": 15
+    "symptoms": ["頭痛", "発熱", "生理痛"]
   }
 ]
 ```
@@ -67,17 +63,13 @@ GET http://localhost:3000/medicines?symptom=頭痛
 | 項目 | 型 | null になる？ | 意味 |
 |---|---|---|---|
 | `id` | 数字 | いいえ | 薬の番号 |
-| `created_at` | 文字（日時） | いいえ | 登録した日時 |
 | `name` | 文字 | いいえ | 薬の名前 |
 | `category` | 文字 | **なる** | 分類（解熱鎮痛薬、整腸剤など） |
 | `symptoms` | 文字の配列 | いいえ | 効く症状のリスト |
-| `precautions` | 文字 | なる | 注意点 |
-| `contraindications` | 文字 | なる | 使用禁忌（使ってはいけない条件） |
-| `dosage_instructions` | 文字 | なる | 用法用量 |
-| `pregnancy_safe` | true / false | なる | 妊娠中に使えるか |
-| `min_age` | 数字 | なる | 使える最低年齢 |
 
-**フロントエンドで今使っている項目:** `id`、`name`、`category`、`symptoms` の4つ（`type Medicine`）
+**フロントエンドで使っている形:** `type Medicine`（`MedicineList.tsx`）
+
+※ 2026-10-16 版では全部の項目を返していた。詳細 API を作るときに、一覧は4項目にしぼった（`verified` などの作る人向けの項目も渡さない）
 
 ### 絞り込みのルール
 
@@ -94,16 +86,92 @@ GET http://localhost:3000/medicines?symptom=頭痛
 
 ---
 
-## 4. 予定のエンドポイント（📝）
+## 4. GET /medicines/:id（薬を1件取得）
 
-### GET /medicines/:id（薬を1件取得）
+### 送るもの（リクエスト）
+
+| 場所 | 名前 | 型 | 必須 | 説明 |
+|---|---|---|---|---|
+| パスパラメータ | `id` | 数字 | はい | 薬の番号（背番号） |
+
+パスパラメータとは、URL の住所そのものに入れる値のことです（`/medicines/1` の `1`）。クエリパラメータ（`?symptom=頭痛`）が「どんな状態で見るか」なのに対して、こちらは「**どれを見るか**」を表します。
+
+### 例
 
 ```
 GET http://localhost:3000/medicines/1
 ```
 
-- 成功: 薬1件のオブジェクト（`[ ]` ではなく `{ }`）。成分の一覧も含めたい
-- その番号の薬がない: 404 Not Found
+### 返ってくるもの（レスポンス）
+
+**成功（200 OK）:** 薬1件のオブジェクト（一覧とちがい、`[ ]` ではなく `{ }`）。成分の一覧も含む
+
+```json
+{
+  "id": 1,
+  "name": "バファリンA",
+  "category": "解熱鎮痛薬",
+  "symptoms": ["頭痛", "発熱", "生理痛"],
+  "precautions": "空腹時の服用は避けてください",
+  "contraindications": "胃潰瘍のある方は使用しないでください",
+  "dosage_instructions": "1回1〜2錠、1日3回まで、4時間以上あけて服用",
+  "pregnancy_safe": false,
+  "min_age": 15,
+  "risk_class": "指定第2類",
+  "medicine_ingredients": [
+    {
+      "amount": null,
+      "ingredients": {
+        "name": "アスピリン",
+        "role": "解熱・鎮痛・抗炎症",
+        "description": "NSAIDs（非ステロイド性抗炎症薬）。15歳未満は使えない"
+      }
+    },
+    {
+      "amount": null,
+      "ingredients": {
+        "name": "合成ヒドロタルサイト",
+        "role": "制酸",
+        "description": "胃酸を中和して、胃を守る"
+      }
+    }
+  ]
+}
+```
+
+※ 2026-12-08 時点の実際の返事。値は DB の内容によって変わる
+
+### 各項目の意味
+
+| 項目 | 型 | null になる？ | 意味 |
+|---|---|---|---|
+| `id` | 数字 | いいえ | 薬の番号 |
+| `name` | 文字 | いいえ | 薬の名前 |
+| `category` | 文字 | なる | 分類 |
+| `symptoms` | 文字の配列 | いいえ | 効く症状のリスト |
+| `precautions` | 文字 | なる | 使用上の注意 |
+| `contraindications` | 文字 | なる | 使ってはいけない人（使用禁忌） |
+| `dosage_instructions` | 文字 | なる | 用法・用量 |
+| `pregnancy_safe` | true / false | なる | 妊娠中に使えるか（画面では、文言を確かめるまで「情報なし」と出す） |
+| `min_age` | 数字 | なる | 使える最低年齢 |
+| `risk_class` | 文字 | なる | リスク区分（例：指定第2類） |
+| `medicine_ingredients` | 配列 | いいえ（成分がなければ `[]`） | 中間テーブルの行。1行が成分1つ |
+| `medicine_ingredients[].amount` | 文字 | なる | 1回分の量 |
+| `medicine_ingredients[].ingredients` | オブジェクト | なる（成分の表が読めないとき） | その行が指す成分の `name`（名前）・`role`（役割）・`description`（ひとこと説明） |
+
+**フロントエンドで使っている形:** `type MedicineDetailData`（`MedicineDetail.tsx`）。null の項目は画面に「情報なし」と出す
+
+### 失敗したとき
+
+| 状態 | ステータス | 原因の例 | 画面の表示 |
+|---|---|---|---|
+| その番号の薬がない | 404 Not Found | `/medicines/999` | 「この薬は見つかりませんでした」 |
+| 番号が数字になっていない | 400 Bad Request | `/medicines/abc`（`ParseIntPipe` が止める） | 404 と同じ（何回試しても直らないため） |
+| サーバー内のエラー | 500 Internal Server Error | Supabase とのやり取りに失敗した | 「時間をおいて、もう一度お試しください」 |
+
+---
+
+## 5. 予定のエンドポイント（📝）
 
 ### POST /medicines（薬を登録）
 
