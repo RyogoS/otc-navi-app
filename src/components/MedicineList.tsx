@@ -95,6 +95,15 @@ export default function MedicineList() {
   // 選択されたカテゴリのデータを探す
   const selectedData = categoryList.find((oneCategory) => oneCategory.category === selectedCategory);
 
+  // 画面に出す薬を、カテゴリで絞りこむ（サーバーからもらった medicines の中から、画面で選ぶ）
+  // ・カテゴリを選んでいないとき → 全部出す
+  // ・カテゴリを選んでいるとき → その薬の category が、選んだカテゴリと同じ字の薬だけ出す
+  // 症状でしぼるのはサーバー（fetch）なので、両方えらぶと「カテゴリが合う かつ 症状が合う」薬だけが残る
+  // 今は35件なので画面で絞る。薬がとても多くなったら、サーバー（api）で絞る形に変える
+  // ↓ 下の2行は自分で書いた（filter で絞る → 選んでいなければ全部、選んでいれば絞った薬）
+  const filteredMedicines: Medicine[] = medicines.filter((medicine) => medicine.category === selectedCategory);
+  const shownMedicines : Medicine[] = selectedCategory === "" ? medicines : filteredMedicines;
+
   // ── 3. お薬データの注文係（useEffect） ──
   // 検索欄の文字（symptom）が変わるたびに、バックエンド（サーバー）にお薬データを貰いに行くよ！
   useEffect(() => {
@@ -197,13 +206,13 @@ export default function MedicineList() {
 
       {/* 検索結果が0件のときだけ表示 */}
       {!isLoading
-        && medicines.length === 0
+        && shownMedicines.length === 0
         && errorBox === ""
         && <p>該当する薬が見つかりませんでした</p>}
 
       {/* お薬データのリストを1つずつ順番に並べて表示する（map処理） */}
       <ul>
-        {medicines.map((medicine: Medicine) => (
+        {shownMedicines.map((medicine: Medicine) => (
           <li key={medicine.id}>
             {/* 薬の名前を押すと、その薬の詳細ページ（/medicines/背番号）へ移る */}
             {/* state は URL に出ない「見えないメモ」。今の ? から後ろ（symptom=頭痛 など）を持たせて、戻るときに使ってもらう */}
