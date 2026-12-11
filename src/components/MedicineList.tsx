@@ -17,7 +17,7 @@ type Medicine = {
 
 // 症状ボタンのカテゴリ1つ分（カテゴリ名と、その中の症状）
 type SymptomCategory = {
-  category: string; // カテゴリボタンに出す名前（DBの category とは別物。例："外用鎮痛消炎薬"）
+  category: string; // カテゴリボタンに出す名前。DB の category と同じ字にする（ちがうと絞りこめない。例："外用鎮痛消炎薬"）
   symptoms: string[];  // 症状ボタン（例：["腰痛","肩こり"]）
 }
 
@@ -26,8 +26,8 @@ type SymptomCategory = {
 const categoryList: SymptomCategory[] = [
   { category: "外用鎮痛消炎薬", symptoms: ["腰痛", "肩こり", "筋肉痛", "関節痛"] },
   { category: "解熱鎮痛薬", symptoms: ["頭痛", "発熱", "生理痛", "歯痛"] },
-  { category: "かぜ薬", symptoms: ["発熱", "頭痛", "のどの痛み", "せき", "たん", "鼻水", "鼻づまり", "くしゃみ", "悪寒"] },
-  { category: "下痢・便秘薬", symptoms: ["下痢", "便秘"] },
+  { category: "かぜ薬（のど・鼻）", symptoms: ["発熱", "頭痛", "のどの痛み", "せき", "たん", "鼻水", "鼻づまり", "くしゃみ", "悪寒"] },
+  { category: "整腸・下痢・便秘薬", symptoms: ["下痢", "便秘"] },
   { category: "胃腸薬", symptoms: ["胃もたれ", "胸やけ", "食べすぎ", "胃痛", "腹痛"] },
   { category: "塗り薬", symptoms: ["かゆみ", "虫さされ", "湿疹", "かぶれ", "じんましん", "水虫", "いんきんたむし"] },
   { category: "アレルギー用薬", symptoms: ["花粉症", "じんましん", "湿疹", "かゆみ", "鼻水", "くしゃみ"] },
