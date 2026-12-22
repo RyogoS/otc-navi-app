@@ -1,6 +1,6 @@
 # API仕様書
 
-最終更新: 2026-12-08
+最終更新: 2026-12-21
 
 ## 1. 共通のルール
 
@@ -114,7 +114,7 @@ GET http://localhost:3000/medicines/1
   "symptoms": ["頭痛", "発熱", "生理痛"],
   "precautions": "空腹時の服用は避けてください",
   "contraindications": "胃潰瘍のある方は使用しないでください",
-  "dosage_instructions": "1回1〜2錠、1日3回まで、4時間以上あけて服用",
+  "dosage_instructions": "1回2錠、1日2回まで。服用間隔は6時間以上あける。なるべく空腹時をさけて、水またはぬるま湯で服用する",
   "pregnancy_safe": false,
   "min_age": 15,
   "risk_class": "指定第2類",
