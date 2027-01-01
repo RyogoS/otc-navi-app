@@ -187,3 +187,8 @@
 .medicine-detail-table th {
   white-space: nowrap;
 }
+
+/* 右の説明文は左ぞろえ（中央ぞろえだと、長い文の行の始まりがばらばらで読みにくい） */
+.medicine-detail-table td {
+  text-align: left;
+}

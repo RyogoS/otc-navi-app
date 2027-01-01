@@ -31,6 +31,25 @@ type MedicineDetailData = {
   medicine_ingredients: MedicineIngredient[];
 };
 
+// 長い文を「。」ごとに1行ずつ出す部品（用法・用量、使用上の注意、使ってはいけない人で使う）
+function SentenceLines({ text }: { text: string | null }) {
+  // 入っていない項目は「情報なし」と出す
+  if (text === null) {
+    return <>情報なし</>;
+  }
+
+  // ↓ 自分で書いた: 「。」で切って文の配列にし、最後の「。」のうしろにできる空の文 "" を取りのぞく
+  const sentences: string[] = text.split("。").filter((sentence) => sentence !== "");
+
+  return (
+    <>
+      {sentences.map((sentence, index) => (
+        <div key={index}>{sentence}</div>
+      ))}
+    </>
+  );
+}
+
 // 薬1つの詳細を出す画面
 export default function MedicineDetail() {
   // URL の背番号を読み取る（文字の "1" で届く）
@@ -102,12 +121,12 @@ export default function MedicineDetail() {
               <tr><th>分類</th><td>{medicine.category ?? "情報なし"}</td></tr>
               <tr><th>リスク区分</th><td>{medicine.risk_class ?? "情報なし"}</td></tr>
               <tr><th>効く症状</th><td>{medicine.symptoms.join("、")}</td></tr>
-              <tr><th>用法・用量</th><td>{medicine.dosage_instructions ?? "情報なし"}</td></tr>
+              <tr><th>用法・用量</th><td><SentenceLines text={medicine.dosage_instructions} /></td></tr>
               <tr><th>使える年齢</th><td>{medicine.min_age !== null ? `${medicine.min_age}歳以上` : "情報なし"}</td></tr>
               {/* 文言を添付文書で確かめるまでは、true / false が入っていても「情報なし」と出す */}
               <tr><th>妊娠中</th><td>情報なし</td></tr>
-              <tr><th>使用上の注意</th><td>{medicine.precautions ?? "情報なし"}</td></tr>
-              <tr><th>使ってはいけない人</th><td>{medicine.contraindications ?? "情報なし"}</td></tr>
+              <tr><th>使用上の注意</th><td><SentenceLines text={medicine.precautions} /></td></tr>
+              <tr><th>使ってはいけない人</th><td><SentenceLines text={medicine.contraindications} /></td></tr>
             </tbody>
           </table>
 
