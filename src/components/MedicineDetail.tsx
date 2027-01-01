@@ -97,7 +97,7 @@ export default function MedicineDetail() {
           <h2>{medicine.name}</h2>
 
           {/* 基本の情報：入っていない項目は「情報なし」と出す（空欄にすると、読み忘れか「ない」のか分からないため） */}
-          <table>
+          <table className="medicine-detail-table">
             <tbody>
               <tr><th>分類</th><td>{medicine.category ?? "情報なし"}</td></tr>
               <tr><th>リスク区分</th><td>{medicine.risk_class ?? "情報なし"}</td></tr>

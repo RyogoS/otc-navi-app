@@ -182,3 +182,8 @@
     border-right-color: var(--border);
   }
 }
+
+/* 薬の詳細画面の表：見出しを途中で折り返さない（右の文が長くても「リスク区／分」とならないように） */
+.medicine-detail-table th {
+  white-space: nowrap;
+}
